@@ -226,8 +226,8 @@ get-azure-devops-active-pull-request-response-for-current-branch() (
   read -r host organization project repository <<< "$(get-git-remote-details)"
   assert-azure-devops-host "$host"
 
-  local personal_access_token
-  personal_access_token=$(get-azure-devops-personal-access-token "$host")
+  local access_token
+  access_token=$(get-azure-devops-access-token "$host")
 
   local azdo_api_url
   azdo_api_url=$(get-azure-devops-pull-requests-api-url "$host" "$organization" "$project" "$repository")
@@ -238,7 +238,7 @@ get-azure-devops-active-pull-request-response-for-current-branch() (
     --fail \
     --show-error \
     --location \
-    --user ":$personal_access_token" \
+    --header "Authorization: Bearer $access_token" \
     "$azdo_api_url_check" || {
     local err="$?"
     echo "curl failed on URL: $azdo_api_url_check" >&2
@@ -263,7 +263,7 @@ get-azure-devops-domain() (
   fi
 )
 
-get-azure-devops-personal-access-token() (
+get-azure-devops-access-token() (
   set -euo pipefail # Exit on errors and undefined variables.
 
   if [[ -z "${1:-}" ]]; then
@@ -272,17 +272,19 @@ get-azure-devops-personal-access-token() (
   fi
   local host="$1"
 
-  if [[ "$host" == "azure-devops" ]]; then
-    if [[ -z "${AZDO_PERSONAL_ACCESS_TOKEN:-}" ]]; then
-      echo "Error: The \"AZDO_PERSONAL_ACCESS_TOKEN\" environment variable is not set." >&2
-      return 1
-    fi
-
-    echo "$AZDO_PERSONAL_ACCESS_TOKEN"
-  else
+  if [[ "$host" != "azure-devops" ]]; then
     echo "Error: The Azure DevOps host is invalid: $host" >&2
     return 1
   fi
+
+  # Personal access tokens are forbidden, so use an Entra ID token from the dedicated Azure CLI profile.
+  AZURE_CONFIG_DIR="${AZURE_CONFIG_DIR:-$HOME/.azure-azdo}" az account get-access-token \
+    --resource 499b84ac-1321-427f-aa17-267ca6975798 \
+    --query accessToken \
+    --output tsv || {
+    echo "Error: Failed to get an Entra ID token. Run: AZURE_CONFIG_DIR=\"\$HOME/.azure-azdo\" az login" >&2
+    return 1
+  }
 )
 
 get-azure-devops-project-url() (
