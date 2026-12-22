@@ -10,7 +10,9 @@ if [[ -s "$HOME/.env" ]]; then
 fi
 
 # Fix self-signed certs.
-if [[ -s "/usr/local/share/ca-certificates/company-root-certificate.crt" ]]; then
+if [[ -s "/usr/local/share/ca-certificates/BEDROOTCA001.crt" ]]; then
+  export COMPANY_CERT_PATH="/usr/local/share/ca-certificates/BEDROOTCA001.crt"
+elif [[ -s "/usr/local/share/ca-certificates/company-root-certificate.crt" ]]; then
   export COMPANY_CERT_PATH="/usr/local/share/ca-certificates/company-root-certificate.crt"
 elif [[ -s "/c/tls/company-root-certificate.crt" ]]; then
   export COMPANY_CERT_PATH="/c/tls/company-root-certificate.crt"
